@@ -22,6 +22,7 @@
     { "rename": { "field": "zeek.qtype_name", "target_field": "dns.question.type", "ignore_missing": true } },
     { "rename": { "field": "zeek.rcode_name", "target_field": "dns.response_code", "ignore_missing": true } },
     { "registered_domain": { "description": "Splits out the subdomain, needed for DNS tunneling rules", "field": "dns.question.name", "target_field": "dns.question", "ignore_missing": true, "ignore_failure": true } },
+    { "script": { "description": "Reserved endings like .example are not on the public suffix list, so split on the last two labels", "if": "ctx.dns?.question?.name != null && ctx.dns.question.registered_domain == null", "source": "String n = ctx.dns.question.name; int last = n.lastIndexOf('.'); int prev = last > 0 ? n.lastIndexOf('.', last - 1) : -1; if (prev > 0) { ctx.dns.question.registered_domain = n.substring(prev + 1); ctx.dns.question.subdomain = n.substring(0, prev); }" } },
     { "set": { "field": "event.kind", "value": "event" } },
     { "set": { "field": "event.category", "value": ["network"] } },
     { "set": { "field": "event.dataset", "value": "zeek.dns" } },
