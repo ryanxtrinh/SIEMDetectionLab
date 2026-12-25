@@ -1,0 +1,44 @@
+{
+  "rule_id": "lab-beaconing",
+  "name": "Possible C2 beaconing",
+  "description": "A host connected to the same outside server at a steady rate for at least an hour.",
+  "type": "esql",
+  "language": "esql",
+  "query": "FROM logs-zeek.conn-*\n| WHERE network.direction == \"outbound\"\n| STATS conns = COUNT(*) BY source.ip, destination.ip, destination.port, window = BUCKET(@timestamp, 5 minutes)\n| STATS windows = COUNT(*), average = AVG(conns), deviation = STD_DEV(conns) BY source.ip, destination.ip, destination.port\n| WHERE windows >= 12 AND average >= 3\n| EVAL variation = deviation / average\n| WHERE variation <= 0.25",
+  "severity": "high",
+  "risk_score": 73,
+  "enabled": false,
+  "interval": "24h",
+  "from": "now-3d",
+  "tags": [
+    "SIEMDetectionLab",
+    "Zeek"
+  ],
+  "false_positives": [
+    "Monitoring agents, update checkers and smart devices that poll on a timer"
+  ],
+  "threat": [
+    {
+      "framework": "MITRE ATT&CK",
+      "tactic": {
+        "id": "TA0011",
+        "name": "Command and Control",
+        "reference": "https://attack.mitre.org/tactics/TA0011/"
+      },
+      "technique": [
+        {
+          "id": "T1071",
+          "name": "Application Layer Protocol",
+          "reference": "https://attack.mitre.org/techniques/T1071/",
+          "subtechnique": [
+            {
+              "id": "T1071.001",
+              "name": "Web Protocols",
+              "reference": "https://attack.mitre.org/techniques/T1071/001/"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
