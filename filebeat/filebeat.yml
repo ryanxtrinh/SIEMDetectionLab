@@ -1,0 +1,31 @@
+# Ships Zeek TSV logs to Elasticsearch. The ingest pipelines do the parsing.
+filebeat.inputs:
+  - type: filestream
+    id: zeek-conn
+    paths: ["/logs/*/conn.log"]
+    exclude_lines: ['^#']
+    fields_under_root: true
+    fields:
+      data_stream.type: logs
+      data_stream.dataset: zeek.conn
+      data_stream.namespace: lab
+
+  - type: filestream
+    id: zeek-dns
+    paths: ["/logs/*/dns.log"]
+    exclude_lines: ['^#']
+    fields_under_root: true
+    fields:
+      data_stream.type: logs
+      data_stream.dataset: zeek.dns
+      data_stream.namespace: lab
+
+setup.template.enabled: false
+setup.ilm.enabled: false
+
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]
+  username: elastic
+  password: "${ELASTIC_PASSWORD}"
+  index: "logs-%{[data_stream.dataset]}-%{[data_stream.namespace]}"
+  pipeline: "%{[data_stream.dataset]}"
