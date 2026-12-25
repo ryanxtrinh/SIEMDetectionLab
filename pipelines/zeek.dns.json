@@ -1,0 +1,34 @@
+{
+  "description": "Parse Zeek dns.log (TSV) into ECS fields",
+  "processors": [
+    { "csv": { "field": "message", "separator": "\t", "target_fields": [
+      "zeek.ts", "zeek.uid", "zeek.orig_h", "zeek.orig_p", "zeek.resp_h", "zeek.resp_p", "zeek.proto",
+      "zeek.trans_id", "zeek.rtt", "zeek.query", "zeek.qclass", "zeek.qclass_name", "zeek.qtype",
+      "zeek.qtype_name", "zeek.rcode", "zeek.rcode_name", "zeek.AA", "zeek.TC", "zeek.RD", "zeek.RA",
+      "zeek.Z", "zeek.answers", "zeek.TTLs", "zeek.rejected" ] } },
+    { "script": { "description": "Zeek writes - or (empty) for no value", "source": "ctx.zeek.values().removeIf(v -> v == '-' || v == '(empty)')" } },
+    { "date": { "field": "zeek.ts", "formats": ["UNIX"] } },
+    { "dissect": { "field": "log.file.path", "pattern": "/logs/%{labels.capture}/%{?file}", "ignore_failure": true } },
+    { "rename": { "field": "zeek.uid", "target_field": "event.id", "ignore_missing": true } },
+    { "rename": { "field": "zeek.orig_h", "target_field": "source.ip" } },
+    { "rename": { "field": "zeek.resp_h", "target_field": "destination.ip" } },
+    { "convert": { "field": "zeek.orig_p", "target_field": "source.port", "type": "long", "ignore_missing": true } },
+    { "convert": { "field": "zeek.resp_p", "target_field": "destination.port", "type": "long", "ignore_missing": true } },
+    { "rename": { "field": "zeek.proto", "target_field": "network.transport", "ignore_missing": true } },
+    { "set": { "field": "network.protocol", "value": "dns" } },
+    { "network_direction": { "internal_networks": ["private"], "ignore_missing": true } },
+    { "rename": { "field": "zeek.trans_id", "target_field": "dns.id", "ignore_missing": true } },
+    { "rename": { "field": "zeek.query", "target_field": "dns.question.name", "ignore_missing": true } },
+    { "rename": { "field": "zeek.qtype_name", "target_field": "dns.question.type", "ignore_missing": true } },
+    { "rename": { "field": "zeek.rcode_name", "target_field": "dns.response_code", "ignore_missing": true } },
+    { "registered_domain": { "description": "Splits out the subdomain, needed for DNS tunneling rules", "field": "dns.question.name", "target_field": "dns.question", "ignore_missing": true, "ignore_failure": true } },
+    { "set": { "field": "event.kind", "value": "event" } },
+    { "set": { "field": "event.category", "value": ["network"] } },
+    { "set": { "field": "event.dataset", "value": "zeek.dns" } },
+    { "rename": { "field": "message", "target_field": "event.original" } },
+    { "remove": { "field": ["zeek.ts", "zeek.orig_p", "zeek.resp_p"], "ignore_missing": true } }
+  ],
+  "on_failure": [
+    { "set": { "field": "error.message", "value": "{{{_ingest.on_failure_message}}}" } }
+  ]
+}
