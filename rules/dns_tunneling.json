@@ -1,0 +1,44 @@
+{
+  "rule_id": "lab-dns-tunneling",
+  "name": "Possible DNS tunneling",
+  "description": "One host looked up 10 or more different subdomains of at least 30 characters under one domain within 10 minutes.",
+  "type": "esql",
+  "language": "esql",
+  "query": "FROM logs-zeek.dns-*\n| WHERE LENGTH(dns.question.subdomain) >= 30\n| STATS names = COUNT_DISTINCT(dns.question.name), lookups = COUNT(*) BY source.ip, dns.question.registered_domain, window = BUCKET(@timestamp, 10 minutes)\n| WHERE names >= 10\n| STATS max_names_per_window = MAX(names), lookups = SUM(lookups) BY source.ip, dns.question.registered_domain",
+  "severity": "high",
+  "risk_score": 73,
+  "enabled": false,
+  "interval": "24h",
+  "from": "now-3d",
+  "tags": [
+    "SIEMDetectionLab",
+    "Zeek"
+  ],
+  "false_positives": [
+    "CDNs and security tools that use long generated hostnames"
+  ],
+  "threat": [
+    {
+      "framework": "MITRE ATT&CK",
+      "tactic": {
+        "id": "TA0011",
+        "name": "Command and Control",
+        "reference": "https://attack.mitre.org/tactics/TA0011/"
+      },
+      "technique": [
+        {
+          "id": "T1071",
+          "name": "Application Layer Protocol",
+          "reference": "https://attack.mitre.org/techniques/T1071/",
+          "subtechnique": [
+            {
+              "id": "T1071.004",
+              "name": "DNS",
+              "reference": "https://attack.mitre.org/techniques/T1071/004/"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
