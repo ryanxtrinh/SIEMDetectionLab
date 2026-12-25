@@ -1,0 +1,37 @@
+{
+  "rule_id": "lab-port-scan",
+  "name": "Port scan against one host",
+  "description": "One source tried 25 or more ports on the same host within a minute.",
+  "type": "esql",
+  "language": "esql",
+  "query": "FROM logs-zeek.conn-*\n| STATS ports = COUNT_DISTINCT(destination.port), attempts = COUNT(*) BY source.ip, destination.ip, minute = BUCKET(@timestamp, 1 minute)\n| WHERE ports >= 25\n| STATS max_ports_per_minute = MAX(ports), attempts = SUM(attempts) BY source.ip, destination.ip",
+  "severity": "high",
+  "risk_score": 73,
+  "enabled": false,
+  "interval": "24h",
+  "from": "now-3d",
+  "tags": [
+    "SIEMDetectionLab",
+    "Zeek"
+  ],
+  "false_positives": [
+    "Vulnerability scanners and asset inventory tools"
+  ],
+  "threat": [
+    {
+      "framework": "MITRE ATT&CK",
+      "tactic": {
+        "id": "TA0007",
+        "name": "Discovery",
+        "reference": "https://attack.mitre.org/tactics/TA0007/"
+      },
+      "technique": [
+        {
+          "id": "T1046",
+          "name": "Network Service Discovery",
+          "reference": "https://attack.mitre.org/techniques/T1046/"
+        }
+      ]
+    }
+  ]
+}
