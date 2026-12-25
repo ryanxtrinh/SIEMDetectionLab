@@ -1,0 +1,37 @@
+{
+  "rule_id": "lab-exfiltration",
+  "name": "Large upload to an outside server",
+  "description": "A host uploaded at least 100 MB to one outside server within an hour and sent at least 5 times more than it received.",
+  "type": "esql",
+  "language": "esql",
+  "query": "FROM logs-zeek.conn-*\n| WHERE network.direction == \"outbound\"\n| STATS sent = SUM(source.bytes), received = SUM(destination.bytes) BY source.ip, destination.ip, hour = BUCKET(@timestamp, 1 hour)\n| WHERE sent >= 104857600 AND sent >= 5 * received\n| STATS sent = SUM(sent), received = SUM(received) BY source.ip, destination.ip",
+  "severity": "high",
+  "risk_score": 73,
+  "enabled": false,
+  "interval": "24h",
+  "from": "now-3d",
+  "tags": [
+    "SIEMDetectionLab",
+    "Zeek"
+  ],
+  "false_positives": [
+    "Cloud backups and large file uploads"
+  ],
+  "threat": [
+    {
+      "framework": "MITRE ATT&CK",
+      "tactic": {
+        "id": "TA0010",
+        "name": "Exfiltration",
+        "reference": "https://attack.mitre.org/tactics/TA0010/"
+      },
+      "technique": [
+        {
+          "id": "T1048",
+          "name": "Exfiltration Over Alternative Protocol",
+          "reference": "https://attack.mitre.org/techniques/T1048/"
+        }
+      ]
+    }
+  ]
+}
