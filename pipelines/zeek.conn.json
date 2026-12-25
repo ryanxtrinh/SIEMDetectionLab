@@ -1,0 +1,34 @@
+{
+  "description": "Parse Zeek conn.log (TSV) into ECS fields",
+  "processors": [
+    { "csv": { "field": "message", "separator": "\t", "target_fields": [
+      "zeek.ts", "zeek.uid", "zeek.orig_h", "zeek.orig_p", "zeek.resp_h", "zeek.resp_p", "zeek.proto",
+      "zeek.service", "zeek.duration", "zeek.orig_bytes", "zeek.resp_bytes", "zeek.conn_state",
+      "zeek.local_orig", "zeek.local_resp", "zeek.missed_bytes", "zeek.history", "zeek.orig_pkts",
+      "zeek.orig_ip_bytes", "zeek.resp_pkts", "zeek.resp_ip_bytes", "zeek.tunnel_parents" ] } },
+    { "script": { "description": "Zeek writes - or (empty) for no value", "source": "ctx.zeek.values().removeIf(v -> v == '-' || v == '(empty)')" } },
+    { "date": { "field": "zeek.ts", "formats": ["UNIX"] } },
+    { "dissect": { "field": "log.file.path", "pattern": "/logs/%{labels.capture}/%{?file}", "ignore_failure": true } },
+    { "rename": { "field": "zeek.uid", "target_field": "event.id", "ignore_missing": true } },
+    { "rename": { "field": "zeek.orig_h", "target_field": "source.ip" } },
+    { "rename": { "field": "zeek.resp_h", "target_field": "destination.ip" } },
+    { "convert": { "field": "zeek.orig_p", "target_field": "source.port", "type": "long", "ignore_missing": true } },
+    { "convert": { "field": "zeek.resp_p", "target_field": "destination.port", "type": "long", "ignore_missing": true } },
+    { "convert": { "field": "zeek.orig_bytes", "target_field": "source.bytes", "type": "long", "ignore_missing": true } },
+    { "convert": { "field": "zeek.resp_bytes", "target_field": "destination.bytes", "type": "long", "ignore_missing": true } },
+    { "convert": { "field": "zeek.orig_pkts", "target_field": "source.packets", "type": "long", "ignore_missing": true } },
+    { "convert": { "field": "zeek.resp_pkts", "target_field": "destination.packets", "type": "long", "ignore_missing": true } },
+    { "rename": { "field": "zeek.proto", "target_field": "network.transport", "ignore_missing": true } },
+    { "rename": { "field": "zeek.service", "target_field": "network.protocol", "ignore_missing": true } },
+    { "network_direction": { "internal_networks": ["private"], "ignore_missing": true } },
+    { "script": { "description": "ECS durations are in nanoseconds", "if": "ctx.zeek.duration != null", "source": "ctx.event.duration = (long) (Double.parseDouble(ctx.zeek.duration) * 1000000000L)" } },
+    { "set": { "field": "event.kind", "value": "event" } },
+    { "set": { "field": "event.category", "value": ["network"] } },
+    { "set": { "field": "event.dataset", "value": "zeek.conn" } },
+    { "rename": { "field": "message", "target_field": "event.original" } },
+    { "remove": { "field": ["zeek.ts", "zeek.orig_p", "zeek.resp_p", "zeek.orig_bytes", "zeek.resp_bytes", "zeek.orig_pkts", "zeek.resp_pkts", "zeek.duration"], "ignore_missing": true } }
+  ],
+  "on_failure": [
+    { "set": { "field": "error.message", "value": "{{{_ingest.on_failure_message}}}" } }
+  ]
+}
