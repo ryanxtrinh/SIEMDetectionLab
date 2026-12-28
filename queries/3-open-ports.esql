@@ -1,0 +1,4 @@
+FROM logs-zeek.conn-*
+| WHERE source.ip == "10.20.0.66" AND zeek.conn_state == "SF"
+| KEEP @timestamp, destination.ip, destination.port, network.protocol, source.bytes, destination.bytes
+| SORT @timestamp

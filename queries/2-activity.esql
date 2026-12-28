@@ -1,0 +1,4 @@
+FROM logs-zeek.conn-*
+| WHERE source.ip == "10.20.0.66"
+| STATS first_seen = MIN(@timestamp), last_seen = MAX(@timestamp), ports = COUNT_DISTINCT(destination.port, 40000), connections = COUNT(*), sent = SUM(source.bytes), received = SUM(destination.bytes) BY destination.ip, zeek.conn_state
+| SORT first_seen

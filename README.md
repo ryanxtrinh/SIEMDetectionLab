@@ -1,10 +1,16 @@
 # SIEMDetectionLab
 
-A home SIEM lab that loads Zeek network logs into Elastic Security, with detection rules for port scans, DNS tunneling, beaconing and data exfiltration.
+A home SIEM lab that loads Zeek network logs into Elastic Security, with detection rules for port scans, DNS tunneling, beaconing, data exfiltration and new devices.
 
-**Status: in progress.** The setup, ingest and rules are written, and the rule logic was checked offline against the sample logs. Results from the running SIEM still need to be added.
+[![Verify lab](https://github.com/ryanxtrinh/SIEMDetectionLab/actions/workflows/verify.yml/badge.svg)](https://github.com/ryanxtrinh/SIEMDetectionLab/actions/workflows/verify.yml)
 
-It uses the sample logs from my [NetAnomalyLab](https://github.com/ryanxtrinh/NetAnomalyLab) project: synthetic traffic for a small office, with one normal day (`baseline`) and one day with planted attacks (`attack`). NetAnomalyLab finds the attacks with custom Java detectors. This project aims to catch the same attacks with SIEM rules and compare the results.
+**Result:** all 31,710 log events loaded with no parsing errors, and the five rules raised five alerts, one for each planted activity, with no false positives. GitHub Actions starts the whole SIEM and repeats this check on every push.
+
+![Five alerts in Elastic Security](docs/screenshots/alerts.png)
+
+The port scan alert is investigated in the [incident report](docs/incident-report-port-scan.md).
+
+It uses the sample logs from my [NetAnomalyLab](https://github.com/ryanxtrinh/NetAnomalyLab) project: synthetic traffic for a small office, with one normal day (`baseline`) and one day with planted attacks (`attack`). NetAnomalyLab finds the attacks with custom Java detectors. This project catches the same attacks with SIEM rules and [compares the results](docs/detections.md#compared-with-netanomalylab).
 
 ## How it works
 
@@ -22,6 +28,7 @@ The pipelines in `pipelines/` turn Zeek's tab-separated columns into Elastic Com
 | Possible DNS tunneling | T1071.004 |
 | Possible C2 beaconing | T1071.001 |
 | Large upload to an outside server | T1048 |
+| New device on the network | T1200 |
 
 Thresholds, test results and a comparison with NetAnomalyLab are in [docs/detections.md](docs/detections.md).
 
@@ -45,32 +52,29 @@ docker compose up -d
 
 Open http://localhost:5601 and log in as `elastic` with your `ELASTIC_PASSWORD`. In Discover, set the time range to the last 3 days.
 
-## Check the ingest
+## Check it
+
+```
+java tools/Verify.java
+```
+
+This compares the loaded events with the log files, turns the rules on, and checks that each one raises a single alert for the right host. It then runs the investigation queries in `queries/` and saves everything to `results/`.
 
 | Data stream | Expected events |
 |---|---|
 | `logs-zeek.conn-lab` | 25,116 |
 | `logs-zeek.dns-lab` | 6,594 |
 
-Searching for `error.message: *` should return nothing. Any result is a line that failed to parse.
-
-## Run the rules
-
-1. Go to **Security > Rules > Detection rules**. The four rules load turned off.
-2. After the event counts match, turn them on. Each one runs right away and then once a day.
-3. Go to **Security > Alerts**. There should be four alerts, one per rule.
-4. Turn the rules off again so the next daily run doesn't repeat the alerts.
+The alerts are under **Security > Alerts**. Turn the rules off afterwards in **Security > Rules > Detection rules**, or the next daily run can repeat the alerts.
 
 To start over with fresh dates, run `docker compose down -v`, then `Replay.java`, then `docker compose up -d`.
 
-## Roadmap
+## Screenshots
 
-- [x] Docker setup and Zeek ingest files
-- [ ] Verify ingest counts and add screenshots
-- [x] Rules for port scans, DNS tunneling, beaconing and exfiltration
-- [x] Offline check and comparison with NetAnomalyLab
-- [ ] Confirm the alerts in Elastic Security and add screenshots
-- [ ] Investigate one alert and write an incident report ([template](docs/incident-report-template.md))
-- [ ] New device rule
+| Ingest | Rules |
+|---|---|
+| ![Event counts in Discover](docs/screenshots/ingest.png) | ![The five rules](docs/screenshots/rules.png) |
 
-This is a lab setup: single node, no TLS, and Filebeat uses the `elastic` superuser. Don't use it in production.
+## Limits
+
+The traffic is synthetic, so these results don't show how noisy the rules would be on a real network. This is a lab setup: single node, no TLS, and Filebeat uses the `elastic` superuser. Don't use it in production.
