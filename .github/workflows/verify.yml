@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   verify:
@@ -56,12 +56,3 @@ jobs:
           path: |
             results
             docs/screenshots
-
-      - name: Save screenshots to this branch
-        if: github.ref_name != 'main'
-        run: |
-          git config user.name "$(git log -1 --format=%an)"
-          git config user.email "$(git log -1 --format=%ae)"
-          git add docs/screenshots
-          git commit -m "Add screenshots from the running lab"
-          git push
