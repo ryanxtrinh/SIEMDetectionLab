@@ -1,0 +1,4 @@
+FROM logs-zeek.conn-*
+| WHERE destination.ip == "10.20.0.5"
+| STATS connections = COUNT(*), ports = COUNT_DISTINCT(destination.port, 40000), failed = COUNT(CASE(zeek.conn_state IN ("S0", "REJ"), 1, null)) BY source.ip, labels.capture
+| SORT ports DESC

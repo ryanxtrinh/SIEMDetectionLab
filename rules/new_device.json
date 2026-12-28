@@ -1,0 +1,40 @@
+{
+  "rule_id": "lab-new-device",
+  "name": "New device on the network",
+  "description": "An internal IP address made connections in the last day but was not seen in the two days before that.",
+  "type": "new_terms",
+  "language": "kuery",
+  "index": ["logs-zeek.conn-*"],
+  "query": "source.ip : (\"10.0.0.0/8\" or \"172.16.0.0/12\" or \"192.168.0.0/16\")",
+  "new_terms_fields": ["source.ip"],
+  "history_window_start": "now-3d",
+  "severity": "medium",
+  "risk_score": 47,
+  "enabled": false,
+  "interval": "24h",
+  "from": "now-24h",
+  "tags": [
+    "SIEMDetectionLab",
+    "Zeek"
+  ],
+  "false_positives": [
+    "New laptops, guests, and devices whose IP address changed"
+  ],
+  "threat": [
+    {
+      "framework": "MITRE ATT&CK",
+      "tactic": {
+        "id": "TA0001",
+        "name": "Initial Access",
+        "reference": "https://attack.mitre.org/tactics/TA0001/"
+      },
+      "technique": [
+        {
+          "id": "T1200",
+          "name": "Hardware Additions",
+          "reference": "https://attack.mitre.org/techniques/T1200/"
+        }
+      ]
+    }
+  ]
+}

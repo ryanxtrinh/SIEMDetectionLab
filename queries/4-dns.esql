@@ -1,0 +1,4 @@
+FROM logs-zeek.dns-*
+| WHERE source.ip == "10.20.0.66"
+| STATS lookups = COUNT(*) BY dns.question.name
+| SORT lookups DESC

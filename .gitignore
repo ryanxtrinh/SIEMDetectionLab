@@ -1,2 +1,4 @@
 .env
 replay-logs/
+results/
+node_modules/
