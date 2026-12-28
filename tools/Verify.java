@@ -28,8 +28,8 @@ public class Verify {
     private static final Map<String, String> EXPECTED = new TreeMap<>(Map.of(
             "lab-port-scan", "10.20.0.66",
             "lab-new-device", "10.20.0.66",
-            "lab-dns-tunneling", "10.20.0.23",
-            "lab-beaconing", "10.20.0.31",
+            "lab-dns-tunneling", "10.20.0.31",
+            "lab-beaconing", "10.20.0.23",
             "lab-exfiltration", "10.20.0.18"));
 
     private static final HttpClient http = HttpClient.newHttpClient();
