@@ -11,7 +11,7 @@ const pages = {
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1250 } });
   await page.goto(kibana + '/login');
   await page.fill('[data-test-subj=loginUsername]', 'elastic');
   await page.fill('[data-test-subj=loginPassword]', process.env.ELASTIC_PASSWORD);
@@ -20,6 +20,11 @@ const pages = {
   for (const [name, path] of Object.entries(pages)) {
     await page.goto(kibana + path);
     await page.waitForTimeout(25000);
+    for (const popup of ['Dismiss', 'Got it']) {
+      const button = page.getByRole('button', { name: popup, exact: true }).first();
+      if (await button.isVisible()) await button.click();
+    }
+    await page.waitForTimeout(3000);
     await page.screenshot({ path: `docs/screenshots/${name}.png` });
     console.log(name);
   }
